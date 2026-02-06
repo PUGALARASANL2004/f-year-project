@@ -1,0 +1,17 @@
+{
+  "timestamp": "2025-12-08T15:06:31.163126",
+  "device": "cpu",
+  "datasets": {
+    "B0005": {
+      "num_samples": 16800,
+      "num_cycles": 168,
+      "capacity_fade": 20.563643127212174
+    },
+    "B0006": {
+      "num_samples": 16800,
+      "num_cycles": 168,
+      "capacity_fade": 19.83927532564531
+    }
+  },
+  "models": {}
+}

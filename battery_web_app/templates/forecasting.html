@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}AI Prediction Studio{% endblock %}
+
+{% block content %}
+<div class="forecasting-container">
+    <div class="page-header">
+        <h1 class="page-title">
+            <i class="fas fa-brain"></i>
+            AI Prediction Studio
+        </h1>
+        <p class="page-subtitle">Advanced battery performance forecasting with LSTM and Transformer models</p>
+    </div>
+
+    <div class="forecasting-grid">
+        <!-- Input Panel -->
+        <div class="input-panel glass-card">
+            <h2 class="card-title">
+                <i class="fas fa-sliders"></i>
+                Input Parameters
+            </h2>
+
+            <form id="predictionForm" class="prediction-form">
+                <div class="form-group">
+                    <label for="modelType">Model Type</label>
+                    <select id="modelType" name="model_type" class="form-control">
+                        <option value="lstm">LSTM (Faster)</option>
+                        <option value="transformer">Transformer (More Accurate)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="voltage">Voltage (V)</label>
+                    <input type="number" id="voltage" name="voltage" class="form-control" value="3.7" step="0.01"
+                        min="2.5" max="4.2">
+                </div>
+
+                <div class="form-group">
+                    <label for="current">Current (A)</label>
+                    <input type="number" id="current" name="current" class="form-control" value="2.5" step="0.1"
+                        min="-5" max="5">
+                </div>
+
+                <div class="form-group">
+                    <label for="temperature">Temperature (°C)</label>
+                    <input type="number" id="temperature" name="temperature" class="form-control" value="25" step="0.1"
+                        min="-10" max="60">
+                </div>
+
+                <div class="form-group">
+                    <label for="cycleCount">Cycle Count</label>
+                    <input type="number" id="cycleCount" name="cycle_count" class="form-control" value="100" step="1"
+                        min="0">
+                </div>
+
+                <div class="form-group">
+                    <label for="horizon">Prediction Horizon</label>
+                    <input type="range" id="horizon" name="horizon" class="form-range" value="20" min="5" max="50">
+                    <span id="horizonValue">20 steps</span>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fas fa-magic"></i>
+                    Generate Prediction
+                </button>
+            </form>
+        </div>
+
+        <!-- Results Panel -->
+        <div class="results-panel glass-card">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 class="card-title">
+                    <i class="fas fa-chart-line"></i>
+                    Prediction Results
+                </h2>
+                <a href="{% url 'forecasting:report-viewer' %}" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-file-alt"></i>
+                    View Report
+                </a>
+            </div>
+
+            <div id="resultsContent" class="results-content">
+                <div class="empty-state">
+                    <i class="fas fa-robot"></i>
+                    <p>Configure parameters and click "Generate Prediction" to see results</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .forecasting-container {
+        padding: var(--spacing-lg);
+    }
+
+    .forecasting-grid {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: var(--spacing-lg);
+        margin-top: var(--spacing-xl);
+    }
+
+    .prediction-form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-md);
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-xs);
+    }
+
+    .form-group label {
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .form-control {
+        padding: var(--spacing-sm);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: var(--radius-sm);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-primary);
+        font-family: var(--font-body);
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+    }
+
+    .form-range {
+        width: 100%;
+    }
+
+    .btn-block {
+        width: 100%;
+        margin-top: var(--spacing-md);
+    }
+
+    .results-content {
+        min-height: 400px;
+    }
+
+    @media (max-width: 768px) {
+        .forecasting-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script>
+    document.getElementById('horizon').addEventListener('input', function (e) {
+        document.getElementById('horizonValue').textContent = e.target.value + ' steps';
+    });
+
+    document.getElementById('predictionForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        showLoading('Generating prediction...');
+
+        const formData = {
+            model_type: document.getElementById('modelType').value,
+            input_data: {
+                voltage: parseFloat(document.getElementById('voltage').value),
+                current: parseFloat(document.getElementById('current').value),
+                temperature: parseFloat(document.getElementById('temperature').value),
+                cycle_count: parseInt(document.getElementById('cycleCount').value)
+            },
+            horizon: parseInt(document.getElementById('horizon').value),
+            uncertainty: false
+        };
+
+        try {
+            const response = await api.post('/predict/sync/', formData);
+
+            hideLoading();
+            showToast('Prediction generated successfully!', 'success');
+
+            // Display results
+            document.getElementById('resultsContent').innerHTML = `
+            <div class="prediction-results">
+                <h3>Prediction Complete</h3>
+                <p><strong>Model:</strong> ${formData.model_type.toUpperCase()}</p>
+                <p><strong>Execution Time:</strong> ${response.result.execution_time.toFixed(2)}s</p>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <h4>SOC</h4>
+                        <p class="metric-value">${response.result.soc[0].toFixed(1)}%</p>
+                    </div>
+                    <div class="metric-card">
+                        <h4>SOH</h4>
+                        <p class="metric-value">${response.result.soh[0].toFixed(1)}%</p>
+                    </div>
+                    <div class="metric-card">
+                        <h4>RUL</h4>
+                        <p class="metric-value">${response.result.rul[0].toFixed(0)} cycles</p>
+                    </div>
+                </div>
+            </div>
+        `;
+        } catch (error) {
+            hideLoading();
+            showToast('Prediction failed. Please train models first.', 'error');
+        }
+    });
+</script>
+{% endblock %}

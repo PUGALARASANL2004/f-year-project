@@ -1,0 +1,688 @@
+/**
+ * ============================================
+ * ULTRA-ADVANCED COMPONENT LIBRARY
+ * Commercial-Grade Interactive Components
+ * ============================================
+ */
+
+/* ============================================
+   ADVANCED 3D CARD SYSTEM
+   ============================================ */
+.ultra-card {
+    position: relative;
+    background: var(--glass-dark);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-radius: var(--radius-3xl);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: var(--space-8);
+    transition: all var(--transition-slow) var(--ease-out-cubic);
+    transform-style: preserve-3d;
+    perspective: 1000px;
+    overflow: hidden;
+}
+
+/* Neon border on hover */
+.ultra-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: inherit;
+    padding: 2px;
+    background: var(--gradient-cyber);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity var(--transition-slow);
+}
+
+.ultra-card:hover::before {
+    opacity: 1;
+}
+
+/* Shine effect */
+.ultra-card::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    bottom: -50%;
+    left: -50%;
+    background: linear-gradient(45deg,
+            transparent 30%,
+            rgba(255, 255, 255, 0.1) 50%,
+            transparent 70%);
+    transform: translateX(-100%) translateY(-100%) rotate(45deg);
+    transition: transform 0.8s var(--ease-out-cubic);
+}
+
+.ultra-card:hover::after {
+    transform: translateX(100%) translateY(100%) rotate(45deg);
+}
+
+/* 3D tilt effect on hover */
+.ultra-card:hover {
+    transform: translateY(-12px) rotateX(2deg) rotateY(2deg);
+    box-shadow:
+        0 30px 60px -15px rgba(0, 0, 0, 0.5),
+        var(--shadow-neon-blue);
+}
+
+/* ============================================
+   FUTURISTIC DASHBOARD CARDS
+   ============================================ */
+.dashboard-metric-card {
+    position: relative;
+    background: linear-gradient(135deg, var(--glass-dark) 0%, var(--glass-medium) 100%);
+    backdrop-filter: blur(16px);
+    border-radius: var(--radius-2xl);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: var(--space-6);
+    overflow: hidden;
+    transition: all var(--transition-normal);
+}
+
+.dashboard-metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: var(--gradient-electric);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--transition-slow) var(--ease-out-cubic);
+}
+
+.dashboard-metric-card:hover::before {
+    transform: scaleX(1);
+}
+
+.metric-icon-container {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--radius-2xl);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: var(--space-4);
+}
+
+/* Animated gradient background for icons */
+.metric-icon-container::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gradient-aurora);
+    background-size: 200% 200%;
+    animation: gradientRotate 6s ease infinite;
+    opacity: 0.3;
+}
+
+@keyframes gradientRotate {
+
+    0%,
+    100% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+}
+
+.metric-icon {
+    font-size: var(--text-4xl);
+    position: relative;
+    z-index: 1;
+    filter: drop-shadow(0 0 8px currentColor);
+}
+
+.metric-label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: rgba(255, 255, 255, 0.6);
+    margin-bottom: var(--space-2);
+}
+
+.metric-value {
+    font-family: var(--font-display);
+    font-size: var(--text-5xl);
+    font-weight: var(--weight-bold);
+    line-height: 1;
+    margin-bottom: var(--space-3);
+    background: var(--gradient-electric);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: counterIncrement 2s ease-out;
+}
+
+@keyframes counterIncrement {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.metric-trend {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-full);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+}
+
+.metric-trend.positive {
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--color-success-light);
+    box-shadow: 0 0 12px var(--color-success-glow);
+}
+
+.metric-trend.negative {
+    background: rgba(239, 68, 68, 0.15);
+    color: var(--color-danger-light);
+    box-shadow: 0 0 12px var(--color-danger-glow);
+}
+
+.metric-trend i {
+    animation: bounce 1s ease-in-out infinite;
+}
+
+@keyframes bounce {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-4px);
+    }
+}
+
+/* ============================================
+   NEUMORPHIC BUTTONS
+   ============================================ */
+.neobtn {
+    position: relative;
+    padding: var(--space-4) var(--space-8);
+    border-radius: var(--radius-xl);
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+    color: #ffffff;
+    background: var(--bg-medium);
+    border: none;
+    cursor: pointer;
+    transition: all var(--transition-normal);
+    box-shadow:
+        8px 8px 16px var(--neomorph-shadow-dark),
+        -8px -8px 16px var(--neomorph-shadow-light);
+}
+
+.neobtn:hover {
+    box-shadow:
+        12px 12px 24px var(--neomorph-shadow-dark),
+        -12px -12px 24px var(--neomorph-shadow-light);
+    transform: translateY(-2px);
+}
+
+.neobtn:active {
+    box-shadow:
+        inset 4px 4px 8px var(--neomorph-shadow-dark),
+        inset -4px -4px 8px var(--neomorph-shadow-light);
+    transform: translateY(0);
+}
+
+.neobtn-primary {
+    background: var(--gradient-electric);
+    box-shadow:
+        0 8px 24px rgba(99, 102, 241, 0.4),
+        var(--shadow-glow-blue);
+}
+
+.neobtn-primary:hover {
+    box-shadow:
+        0 12px 32px rgba(99, 102, 241, 0.6),
+        var(--shadow-neon-blue);
+}
+
+/* ============================================
+   GLASSMORPHIC PANELS
+   ============================================ */
+.glass-panel {
+    background: var(--glass-light);
+    backdrop-filter: blur(24px) saturate(200%);
+    -webkit-backdrop-filter: blur(24px) saturate(200%);
+    border-radius: var(--radius-3xl);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+        0 8px 32px 0 rgba(31, 38, 135, 0.37),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+    padding: var(--space-8);
+    position: relative;
+    overflow: hidden;
+}
+
+.glass-panel::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg,
+            transparent,
+            rgba(255, 255, 255, 0.4),
+            transparent);
+}
+
+/* ============================================
+   INTERACTIVE GAUGE METERS
+   ============================================ */
+.gauge-container {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    margin: 0 auto;
+}
+
+.gauge-svg {
+    transform: rotate(-90deg);
+    filter: drop-shadow(0 0 8px currentColor);
+}
+
+.gauge-bg {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.1);
+    stroke-width: 12;
+    stroke-linecap: round;
+}
+
+.gauge-fill {
+    fill: none;
+    stroke: url(#gaugeGradient);
+    stroke-width: 12;
+    stroke-linecap: round;
+    stroke-dasharray: 565;
+    stroke-dashoffset: 565;
+    transition: stroke-dashoffset 1.5s var(--ease-out-cubic);
+}
+
+.gauge-value {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+}
+
+.gauge-number {
+    font-family: var(--font-display);
+    font-size: var(--text-5xl);
+    font-weight: var(--weight-bold);
+    line-height: 1;
+    background: var(--gradient-electric);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.gauge-label {
+    font-size: var(--text-sm);
+    color: rgba(255, 255, 255, 0.6);
+    margin-top: var(--space-2);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* ============================================
+   PROGRESS RINGS (SVG Animated)
+   ============================================ */
+.progress-ring {
+    position: relative;
+    display: inline-block;
+}
+
+.progress-ring__circle {
+    transition: stroke-dashoffset 0.8s var(--ease-out-cubic);
+    transform: rotate(-90deg);
+    transform-origin: 50% 50%;
+}
+
+/* ============================================
+   LOADING SKELETONS
+   ============================================ */
+.skeleton {
+    background: linear-gradient(90deg,
+            rgba(255, 255, 255, 0.05) 25%,
+            rgba(255, 255, 255, 0.12) 50%,
+            rgba(255, 255, 255, 0.05) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite;
+    border-radius: var(--radius-lg);
+}
+
+@keyframes shimmer {
+    0% {
+        background-position: -200% 0;
+    }
+
+    100% {
+        background-position: 200% 0;
+    }
+}
+
+.skeleton-text {
+    height: 1em;
+    margin-bottom: var(--space-2);
+}
+
+.skeleton-title {
+    height: 2em;
+    width: 60%;
+    margin-bottom: var(--space-4);
+}
+
+.skeleton-card {
+    height: 200px;
+    border-radius: var(--radius-2xl);
+}
+
+/* ============================================
+   TOAST NOTIFICATIONS
+   ============================================ */
+.toast-container {
+    position: fixed;
+    top: var(--space-6);
+    right: var(--space-6);
+    z-index: var(--z-notification);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    pointer-events: none;
+}
+
+.toast {
+    background: var(--glass-dark);
+    backdrop-filter: blur(20px);
+    border-radius: var(--radius-xl);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: var(--shadow-2xl);
+    padding: var(--space-4) var(--space-6);
+    min-width: 320px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    pointer-events: all;
+    animation: slideInRight 0.4s var(--ease-out-cubic);
+    position: relative;
+    overflow: hidden;
+}
+
+@keyframes slideInRight {
+    from {
+        transform: translateX(400px);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.toast::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+}
+
+.toast.success::before {
+    background: var(--color-success);
+}
+
+.toast.error::before {
+    background: var(--color-danger);
+}
+
+.toast.warning::before {
+    background: var(--color-warning);
+}
+
+.toast.info::before {
+    background: var(--color-info);
+}
+
+.toast-icon {
+    font-size: var(--text-2xl);
+    flex-shrink: 0;
+}
+
+.toast.success .toast-icon {
+    color: var(--color-success);
+}
+
+.toast.error .toast-icon {
+    color: var(--color-danger);
+}
+
+.toast.warning .toast-icon {
+    color: var(--color-warning);
+}
+
+.toast.info .toast-icon {
+    color: var(--color-info);
+}
+
+.toast-content {
+    flex: 1;
+}
+
+.toast-title {
+    font-weight: var(--weight-semibold);
+    margin-bottom: var(--space-1);
+}
+
+.toast-message {
+    font-size: var(--text-sm);
+    color: rgba(255, 255, 255, 0.7);
+}
+
+/* ============================================
+   ADVANCED DATA TABLE
+   ============================================ */
+.ultra-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.ultra-table thead {
+    background: var(--glass-light);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.ultra-table th {
+    padding: var(--space-4) var(--space-6);
+    text-align: left;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: rgba(255, 255, 255, 0.6);
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.ultra-table tbody tr {
+    transition: all var(--transition-fast);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.ultra-table tbody tr:hover {
+    background: var(--glass-light);
+    transform: translateX(4px);
+}
+
+.ultra-table td {
+    padding: var(--space-4) var(--space-6);
+}
+
+/* ============================================
+   MODAL SYSTEM
+   ============================================ */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: var(--z-modal-backdrop);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-6);
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.modal {
+    background: var(--glass-dark);
+    backdrop-filter: blur(24px);
+    border-radius: var(--radius-3xl);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: var(--shadow-3xl);
+    max-width: 600px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: scaleIn 0.4s var(--ease-elastic);
+}
+
+@keyframes scaleIn {
+    from {
+        transform: scale(0.9);
+        opacity: 0;
+    }
+
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* ============================================
+   INPUT FIELDS (Futuristic)
+   ============================================ */
+.ultra-input {
+    width: 100%;
+    padding: var(--space-4) var(--space-5);
+    background: var(--glass-light);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-lg);
+    color: #ffffff;
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    transition: all var(--transition-normal);
+    outline: none;
+}
+
+.ultra-input:focus {
+    border-color: var(--color-primary);
+    box-shadow:
+        0 0 0 3px rgba(37, 99, 235, 0.2),
+        var(--shadow-glow-blue);
+    background: var(--glass-lighter);
+}
+
+.ultra-input::placeholder {
+    color: rgba(255, 255, 255, 0.4);
+}
+
+/* ============================================
+   TOGGLE SWITCH
+   ============================================ */
+.toggle-switch {
+    position: relative;
+    width: 56px;
+    height: 28px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-full);
+    cursor: pointer;
+    transition: all var(--transition-normal);
+}
+
+.toggle-switch::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    background: #ffffff;
+    border-radius: var(--radius-full);
+    transition: all var(--transition-normal) var(--ease-out-cubic);
+    box-shadow: var(--shadow-md);
+}
+
+.toggle-switch.active {
+    background: var(--gradient-electric);
+}
+
+.toggle-switch.active::after {
+    transform: translateX(28px);
+}
+
+/* ============================================
+   RESPONSIVE UTILITIES
+   ============================================ */
+@media (max-width: 768px) {
+    .ultra-card {
+        padding: var(--space-6);
+    }
+
+    .dashboard-metric-card {
+        padding: var(--space-4);
+    }
+
+    .metric-icon-container {
+        width: 56px;
+        height: 56px;
+    }
+
+    .toast {
+        min-width: 280px;
+    }
+}

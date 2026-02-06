@@ -1,0 +1,31 @@
+{% extends 'auth_base.html' %}
+
+{% block title %}Sign In - Battery Forecasting{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div style="display: flex; justify-content: center; align-items: center; min-height: 80vh;">
+        <div id="sign-in"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    window.addEventListener("load", async function () {
+        await Clerk.load();
+
+        const signInDiv = document.getElementById("sign-in");
+
+        Clerk.mountSignIn(signInDiv, {
+            path: "/sign-in",
+            routing: "path",
+            signUpUrl: "/sign-up",
+            afterSignInUrl: "/",
+            appearance: {
+                baseTheme: "dark"
+            }
+        });
+    });
+</script>
+{% endblock %}

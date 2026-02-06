@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Synthetic Data Lab{% endblock %}
+
+{% block content %}
+<div class="generate-container">
+    <div class="page-header">
+        <h1 class="page-title">
+            <i class="fas fa-wand-magic-sparkles"></i>
+            Synthetic Data Lab
+        </h1>
+        <p class="page-subtitle">Generate realistic battery data using GAN and VAE models</p>
+    </div>
+
+    <div class="generate-content glass-card">
+        <div class="empty-state">
+            <i class="fas fa-flask"></i>
+            <h2>Data Generation</h2>
+            <p>This feature requires trained GAN/VAE models.</p>
+            <p>Train your models first using the ML scripts in the ev_battery_forecasting directory.</p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .generate-container {
+        padding: var(--spacing-lg);
+    }
+
+    .generate-content {
+        margin-top: var(--spacing-xl);
+        padding: var(--spacing-xl);
+    }
+</style>
+{% endblock %}

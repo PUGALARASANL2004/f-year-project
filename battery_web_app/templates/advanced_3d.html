@@ -1,0 +1,680 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Advanced 3D Visualizations{% endblock %}
+
+{% block content %}
+<div class="viz-3d-container">
+    <div class="page-header">
+        <h1 class="page-title">
+            <i class="fas fa-cube"></i>
+            Advanced 3D Visualizations
+        </h1>
+        <p class="page-subtitle">Interactive 3D data analysis for battery performance and ML models</p>
+    </div>
+
+    <!-- 3D Chart Selector -->
+    <div class="chart-selector glass-card">
+        <div class="selector-grid">
+            <button class="chart-btn active" data-chart="line3d">
+                <i class="fas fa-project-diagram"></i>
+                <span>3D Line Plot</span>
+            </button>
+            <button class="chart-btn" data-chart="scatter3d">
+                <i class="fas fa-braille"></i>
+                <span>3D Scatter</span>
+            </button>
+            <button class="chart-btn" data-chart="surface">
+                <i class="fas fa-layer-group"></i>
+                <span>Surface Plot</span>
+            </button>
+            <button class="chart-btn" data-chart="mesh">
+                <i class="fas fa-th"></i>
+                <span>3D Mesh</span>
+            </button>
+            <button class="chart-btn" data-chart="bar3d">
+                <i class="fas fa-chart-bar"></i>
+                <span>3D Bar Chart</span>
+            </button>
+            <button class="chart-btn" data-chart="histogram3d">
+                <i class="fas fa-cubes"></i>
+                <span>3D Histogram</span>
+            </button>
+            <button class="chart-btn" data-chart="pca3d">
+                <i class="fas fa-sitemap"></i>
+                <span>PCA 3D</span>
+            </button>
+            <button class="chart-btn" data-chart="forecast3d">
+                <i class="fas fa-chart-line"></i>
+                <span>Forecast 3D</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Chart Display Area -->
+    <div class="chart-display">
+        <!-- 3D Line Plot -->
+        <div class="chart-panel active" id="line3d">
+            <div class="panel-info glass-card">
+                <h2>3D Time-Series Trajectory</h2>
+                <p>Visualizes three battery parameters changing over time</p>
+                <div class="chart-legend">
+                    <span class="legend-item"><span class="dot" style="background: #4a90e2;"></span> Voltage</span>
+                    <span class="legend-item"><span class="dot" style="background: #e24a90;"></span> Current</span>
+                    <span class="legend-item"><span class="dot" style="background: #4ae2a8;"></span> Temperature</span>
+                </div>
+            </div>
+            <div class="chart-container glass-card">
+                <div id="plot-line3d"></div>
+            </div>
+        </div>
+
+        <!-- 3D Scatter Plot -->
+        <div class="chart-panel" id="scatter3d">
+            <div class="panel-info glass-card">
+                <h2>3D Scatter Plot</h2>
+                <p>Voltage vs Current vs Temperature relationships</p>
+            </div>
+            <div class="chart-container glass-card">
+                <div id="plot-scatter3d"></div>
+            </div>
+        </div>
+
+        <!-- Surface Plot -->
+        <div class="chart-panel" id="surface">
+            <div class="panel-info glass-card">
+                <h2>3D Surface Plot</h2>
+                <p>Temperature–Current vs Battery Degradation Rate</p>
+            </div>
+            <div class="chart-container glass-card">
+                <div id="plot-surface"></div>
+            </div>
+        </div>
+
+        <!-- Mesh Plot -->
+        <div class="chart-panel" id="mesh">
+            <div class="panel-info glass-card">
+                <h2>3D Mesh Plot</h2>
+                <p>Thermal distribution and loss landscape visualization</p>
+            </div>
+            <div class="chart-container glass-card">
+                <div id="plot-mesh"></div>
+            </div>
+        </div>
+
+        <!-- 3D Bar Chart -->
+        <div class="chart-panel" id="bar3d">
+            <div class="panel-info glass-card">
+                <h2>3D Bar Chart</h2>
+                <p>Cycle count groups vs SOH levels comparison</p>
+            </div>
+            <div class="chart-container glass-card">
+                <div id="plot-bar3d"></div>
+            </div>
+        </div>
+
+        <!-- 3D Histogram -->
+        <div class="chart-panel" id="histogram3d">
+            <div class="panel-info glass-card">
+                <h2>3D Volume Density Plot</h2>
+                <p>Density visualization of Voltage–Current–Temperature</p>
+            </div>
+            <div class="chart-container glass-card">
+                <div id="plot-histogram3d"></div>
+            </div>
+        </div>
+
+        <!-- PCA 3D -->
+        <div class="chart-panel" id="pca3d">
+            <div class="panel-info glass-card">
+                <h2>3D PCA Embedding</h2>
+                <p>Real vs Synthetic data cluster analysis</p>
+            </div>
+            <div class="chart-container glass-card">
+                <div id="plot-pca3d"></div>
+            </div>
+        </div>
+
+        <!-- Forecast 3D -->
+        <div class="chart-panel" id="forecast3d">
+            <div class="panel-info glass-card">
+                <h2>3D Forecast vs Actual</h2>
+                <p>Predicted SOC vs Actual SOC vs Time</p>
+            </div>
+            <div class="chart-container glass-card">
+                <div id="plot-forecast3d"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .viz-3d-container {
+        padding: var(--spacing-lg);
+    }
+
+    .chart-selector {
+        margin-top: var(--spacing-xl);
+        padding: var(--spacing-lg);
+    }
+
+    .selector-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: var(--spacing-md);
+    }
+
+    .chart-btn {
+        padding: var(--spacing-md);
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: var(--radius-md);
+        color: var(--text-primary);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--spacing-xs);
+    }
+
+    .chart-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: var(--primary);
+        transform: translateY(-2px);
+    }
+
+    .chart-btn.active {
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        border-color: var(--primary);
+    }
+
+    .chart-btn i {
+        font-size: 1.5rem;
+    }
+
+    .chart-btn span {
+        font-size: 0.875rem;
+        font-weight: 500;
+        text-align: center;
+    }
+
+    .chart-display {
+        margin-top: var(--spacing-lg);
+    }
+
+    .chart-panel {
+        display: none;
+    }
+
+    .chart-panel.active {
+        display: block;
+        animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .panel-info {
+        padding: var(--spacing-lg);
+        margin-bottom: var(--spacing-md);
+    }
+
+    .panel-info h2 {
+        margin: 0 0 var(--spacing-xs) 0;
+        font-size: 1.5rem;
+    }
+
+    .panel-info p {
+        margin: 0;
+        color: var(--text-secondary);
+    }
+
+    .chart-legend {
+        display: flex;
+        gap: var(--spacing-lg);
+        margin-top: var(--spacing-md);
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-xs);
+        font-size: 0.875rem;
+    }
+
+    .legend-item .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+    }
+
+    .chart-container {
+        padding: var(--spacing-lg);
+        min-height: 600px;
+    }
+
+    .chart-container>div {
+        width: 100%;
+        height: 600px;
+    }
+</style>
+
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<script>
+    let batteryData = [];
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function () {
+        loadData();
+        setupEventListeners();
+    });
+
+    function setupEventListeners() {
+        document.querySelectorAll('.chart-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const chartType = this.dataset.chart;
+                switchChart(chartType);
+            });
+        });
+    }
+
+    function switchChart(chartType) {
+        // Update buttons
+        document.querySelectorAll('.chart-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelector(`[data-chart="${chartType}"]`).classList.add('active');
+
+        // Update panels
+        document.querySelectorAll('.chart-panel').forEach(panel => panel.classList.remove('active'));
+        document.getElementById(chartType).classList.add('active');
+
+        // Create chart
+        createChart(chartType);
+    }
+
+    async function loadData() {
+        try {
+            const response = await fetch('/api/v1/battery/');
+            const data = await response.json();
+            batteryData = data.results || generateDemoData();
+        } catch (error) {
+            batteryData = generateDemoData();
+        }
+
+        createChart('line3d');
+    }
+
+    function generateDemoData() {
+        const data = [];
+        for (let i = 0; i < 100; i++) {
+            data.push({
+                timestamp: new Date(Date.now() - (100 - i) * 3600000).toISOString(),
+                voltage: 3.6 + Math.sin(i / 10) * 0.2 + Math.random() * 0.1,
+                current: 2.0 + Math.cos(i / 8) * 0.5 + Math.random() * 0.2,
+                temperature: 25 + Math.sin(i / 15) * 3 + Math.random() * 2,
+                soc: 80 - i * 0.3 + Math.random() * 5,
+                soh: 90 - i * 0.1 + Math.random() * 2,
+                cycle_count: i * 10
+            });
+        }
+        return data;
+    }
+
+    function createChart(chartType) {
+        switch (chartType) {
+            case 'line3d':
+                create3DLinePlot();
+                break;
+            case 'scatter3d':
+                create3DScatter();
+                break;
+            case 'surface':
+                createSurfacePlot();
+                break;
+            case 'mesh':
+                createMeshPlot();
+                break;
+            case 'bar3d':
+                create3DBarChart();
+                break;
+            case 'histogram3d':
+                create3DHistogram();
+                break;
+            case 'pca3d':
+                createPCA3D();
+                break;
+            case 'forecast3d':
+                createForecast3D();
+                break;
+        }
+    }
+
+    function create3DLinePlot() {
+        const trace = {
+            type: 'scatter3d',
+            mode: 'lines+markers',
+            x: batteryData.map(d => d.voltage),
+            y: batteryData.map(d => d.current),
+            z: batteryData.map(d => d.temperature),
+            line: {
+                color: batteryData.map((_, i) => i),
+                colorscale: 'Viridis',
+                width: 4
+            },
+            marker: {
+                size: 3,
+                color: batteryData.map((_, i) => i),
+                colorscale: 'Viridis'
+            }
+        };
+
+        const layout = {
+            ...getLayout(),
+            scene: {
+                xaxis: { title: 'Voltage (V)' },
+                yaxis: { title: 'Current (A)' },
+                zaxis: { title: 'Temperature (°C)' }
+            }
+        };
+
+        Plotly.newPlot('plot-line3d', [trace], layout, getConfig());
+    }
+
+    function create3DScatter() {
+        const trace = {
+            type: 'scatter3d',
+            mode: 'markers',
+            x: batteryData.map(d => d.voltage),
+            y: batteryData.map(d => d.current),
+            z: batteryData.map(d => d.temperature),
+            marker: {
+                size: 5,
+                color: batteryData.map(d => d.soc),
+                colorscale: 'Portland',
+                showscale: true,
+                colorbar: { title: 'SOC (%)' }
+            },
+            text: batteryData.map(d => `SOC: ${d.soc.toFixed(1)}%<br>SOH: ${d.soh.toFixed(1)}%`)
+        };
+
+        const layout = {
+            ...getLayout(),
+            scene: {
+                xaxis: { title: 'Voltage (V)' },
+                yaxis: { title: 'Current (A)' },
+                zaxis: { title: 'Temperature (°C)' }
+            }
+        };
+
+        Plotly.newPlot('plot-scatter3d', [trace], layout, getConfig());
+    }
+
+    function createSurfacePlot() {
+        const size = 30;
+        const z = [];
+
+        for (let i = 0; i < size; i++) {
+            const row = [];
+            for (let j = 0; j < size; j++) {
+                const temp = 15 + (i / size) * 25;
+                const current = 0 + (j / size) * 5;
+                const degradation = Math.exp(-0.05 * temp) * (1 + 0.1 * current);
+                row.push(degradation);
+            }
+            z.push(row);
+        }
+
+        const trace = {
+            type: 'surface',
+            z: z,
+            colorscale: 'Hot',
+            showscale: true,
+            colorbar: { title: 'Degradation' }
+        };
+
+        const layout = {
+            ...getLayout(),
+            scene: {
+                xaxis: { title: 'Current (A)' },
+                yaxis: { title: 'Temperature (°C)' },
+                zaxis: { title: 'Degradation Rate' }
+            }
+        };
+
+        Plotly.newPlot('plot-surface', [trace], layout, getConfig());
+    }
+
+    function createMeshPlot() {
+        const size = 20;
+        const x = [], y = [], z = [];
+
+        for (let i = 0; i < size; i++) {
+            for (let j = 0; j < size; j++) {
+                x.push(i);
+                y.push(j);
+                const val = Math.sin(i / 3) * Math.cos(j / 3) * 5 + 25;
+                z.push(val);
+            }
+        }
+
+        const trace = {
+            type: 'mesh3d',
+            x: x,
+            y: y,
+            z: z,
+            intensity: z,
+            colorscale: 'Jet',
+            showscale: true,
+            colorbar: { title: 'Temperature' }
+        };
+
+        const layout = {
+            ...getLayout(),
+            scene: {
+                xaxis: { title: 'Cell X' },
+                yaxis: { title: 'Cell Y' },
+                zaxis: { title: 'Temperature (°C)' }
+            }
+        };
+
+        Plotly.newPlot('plot-mesh', [trace], layout, getConfig());
+    }
+
+    function create3DBarChart() {
+        const cycles = ['0-100', '100-200', '200-300', '300-400', '400-500'];
+        const temps = ['<20°C', '20-25°C', '25-30°C', '>30°C'];
+        const data = [];
+
+        cycles.forEach((cycle, i) => {
+            temps.forEach((temp, j) => {
+                data.push({
+                    x: i,
+                    y: j,
+                    z: 95 - i * 3 - j * 2 + Math.random() * 3
+                });
+            });
+        });
+
+        const trace = {
+            type: 'bar3d',
+            x: data.map(d => d.x),
+            y: data.map(d => d.y),
+            z: data.map(d => d.z),
+            marker: {
+                color: data.map(d => d.z),
+                colorscale: 'Greens',
+                showscale: true,
+                colorbar: { title: 'SOH (%)' }
+            }
+        };
+
+        const layout = {
+            ...getLayout(),
+            scene: {
+                xaxis: { title: 'Cycle Groups', ticktext: cycles, tickvals: [0, 1, 2, 3, 4] },
+                yaxis: { title: 'Temperature Range', ticktext: temps, tickvals: [0, 1, 2, 3] },
+                zaxis: { title: 'SOH (%)' }
+            }
+        };
+
+        Plotly.newPlot('plot-bar3d', [trace], layout, getConfig());
+    }
+
+    function create3DHistogram() {
+        const trace = {
+            type: 'scatter3d',
+            mode: 'markers',
+            x: batteryData.map(d => d.voltage),
+            y: batteryData.map(d => d.current),
+            z: batteryData.map(d => d.temperature),
+            marker: {
+                size: 8,
+                color: batteryData.map(d => d.soh),
+                colorscale: 'Rainbow',
+                opacity: 0.6,
+                showscale: true,
+                colorbar: { title: 'SOH (%)' }
+            }
+        };
+
+        const layout = {
+            ...getLayout(),
+            scene: {
+                xaxis: { title: 'Voltage (V)' },
+                yaxis: { title: 'Current (A)' },
+                zaxis: { title: 'Temperature (°C)' }
+            }
+        };
+
+        Plotly.newPlot('plot-histogram3d', [trace], layout, getConfig());
+    }
+
+    function createPCA3D() {
+        // Simulate PCA transformation
+        const real = [], synthetic = [];
+
+        batteryData.forEach((d, i) => {
+            const pc1 = d.voltage * 10 + Math.random() * 2;
+            const pc2 = d.temperature + Math.random() * 2;
+            const pc3 = d.soc / 10 + Math.random() * 2;
+
+            if (i % 2 === 0) {
+                real.push({ x: pc1, y: pc2, z: pc3 });
+            } else {
+                synthetic.push({ x: pc1 + Math.random() * 1, y: pc2 + Math.random() * 1, z: pc3 + Math.random() * 1 });
+            }
+        });
+
+        const trace1 = {
+            type: 'scatter3d',
+            mode: 'markers',
+            name: 'Real Data',
+            x: real.map(d => d.x),
+            y: real.map(d => d.y),
+            z: real.map(d => d.z),
+            marker: { size: 5, color: '#4a90e2', opacity: 0.7 }
+        };
+
+        const trace2 = {
+            type: 'scatter3d',
+            mode: 'markers',
+            name: 'Synthetic Data',
+            x: synthetic.map(d => d.x),
+            y: synthetic.map(d => d.y),
+            z: synthetic.map(d => d.z),
+            marker: { size: 5, color: '#e24a90', opacity: 0.7 }
+        };
+
+        const layout = {
+            ...getLayout(),
+            scene: {
+                xaxis: { title: 'PC1' },
+                yaxis: { title: 'PC2' },
+                zaxis: { title: 'PC3' }
+            }
+        };
+
+        Plotly.newPlot('plot-pca3d', [trace1, trace2], layout, getConfig());
+    }
+
+    function createForecast3D() {
+        const actual = batteryData.map((d, i) => ({
+            x: i,
+            y: d.soc,
+            z: d.timestamp
+        }));
+
+        const predicted = batteryData.map((d, i) => ({
+            x: i,
+            y: d.soc + (Math.random() - 0.5) * 5,
+            z: d.timestamp
+        }));
+
+        const trace1 = {
+            type: 'scatter3d',
+            mode: 'lines+markers',
+            name: 'Actual SOC',
+            x: actual.map(d => d.x),
+            y: actual.map(d => d.y),
+            z: actual.map((_, i) => i),
+            line: { color: '#4ae2a8', width: 4 },
+            marker: { size: 3, color: '#4ae2a8' }
+        };
+
+        const trace2 = {
+            type: 'scatter3d',
+            mode: 'lines+markers',
+            name: 'Predicted SOC',
+            x: predicted.map(d => d.x),
+            y: predicted.map(d => d.y),
+            z: predicted.map((_, i) => i),
+            line: { color: '#e24a90', width: 4, dash: 'dash' },
+            marker: { size: 3, color: '#e24a90' }
+        };
+
+        const layout = {
+            ...getLayout(),
+            scene: {
+                xaxis: { title: 'Time Index' },
+                yaxis: { title: 'SOC (%)' },
+                zaxis: { title: 'Sequence' }
+            }
+        };
+
+        Plotly.newPlot('plot-forecast3d', [trace1, trace2], layout, getConfig());
+    }
+
+    function getLayout() {
+        return {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { color: '#e0e0e0', family: 'Inter, sans-serif' },
+            margin: { l: 0, r: 0, t: 0, b: 0 },
+            scene: {
+                bgcolor: 'rgba(26, 26, 46, 0.5)',
+                xaxis: { gridcolor: 'rgba(255,255,255,0.1)', color: '#e0e0e0' },
+                yaxis: { gridcolor: 'rgba(255,255,255,0.1)', color: '#e0e0e0' },
+                zaxis: { gridcolor: 'rgba(255,255,255,0.1)', color: '#e0e0e0' }
+            }
+        };
+    }
+
+    function getConfig() {
+        return {
+            responsive: true,
+            displayModeBar: true,
+            displaylogo: false,
+            modeBarButtonsToRemove: ['toImage']
+        };
+    }
+</script>
+{% endblock %}

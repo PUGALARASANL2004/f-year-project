@@ -1,0 +1,727 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Battery Performance Report{% endblock %}
+
+{% block content %}
+<div class="report-container">
+    <!-- Report Header -->
+    <div class="report-header glass-card">
+        <div class="header-content">
+            <h1 class="report-title">
+                <i class="fas fa-file-alt"></i>
+                Battery Performance Report
+            </h1>
+            <div class="report-meta">
+                <span class="meta-item">
+                    <i class="fas fa-battery-full"></i>
+                    Battery ID: <strong>{{ battery_id }}</strong>
+                </span>
+                <span class="meta-item">
+                    <i class="fas fa-calendar"></i>
+                    Report Date: <strong>{{ report_date|date:"Y-m-d H:i:s" }}</strong>
+                </span>
+                <span class="meta-item">
+                    <i class="fas fa-clock"></i>
+                    Analysis Period: <strong>{{ days }} days</strong>
+                </span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <a href="{% url 'forecasting:report-download' %}?battery_id={{ battery_id }}&days={{ days }}"
+                class="btn btn-primary" target="_blank">
+                <i class="fas fa-download"></i>
+                Download PDF
+            </a>
+            <button onclick="window.print()" class="btn btn-secondary">
+                <i class="fas fa-print"></i>
+                Print
+            </button>
+        </div>
+    </div>
+
+    <!-- Current Status Section -->
+    <div class="report-section glass-card">
+        <h2 class="section-title">
+            <i class="fas fa-gauge"></i>
+            Current Battery Status
+        </h2>
+
+        {% if latest_data %}
+        <div class="status-grid">
+            <div class="status-card">
+                <div class="status-icon" style="background: linear-gradient(135deg, #1a73e8, #4a90e2);">
+                    <i class="fas fa-bolt"></i>
+                </div>
+                <div class="status-content">
+                    <h3>Voltage</h3>
+                    <p class="status-value">{{ latest_data.voltage|floatformat:2 }} V</p>
+                    <span class="status-badge {% if latest_data.voltage >= 3.0 and latest_data.voltage <= 4.2 %}badge-success{% else %}badge-warning{% endif %}">
+                        {% if latest_data.voltage >= 3.0 and latest_data.voltage <= 4.2 %}✓ Normal{% else %}⚠ Check{% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <div class="status-card">
+                <div class="status-icon" style="background: linear-gradient(135deg, #34a853, #5cb85c);">
+                    <i class="fas fa-plug"></i>
+                </div>
+                <div class="status-content">
+                    <h3>Current</h3>
+                    <p class="status-value">{{ latest_data.current|floatformat:2 }} A</p>
+                    <span class="status-badge {% if latest_data.current >= -4.0 and latest_data.current <= 4.0 %}badge-success{% else %}badge-warning{% endif %}">
+                        {% if latest_data.current >= -4.0 and latest_data.current <= 4.0 %}✓ Normal{% else %}⚠ High{% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <div class="status-card">
+                <div class="status-icon" style="background: linear-gradient(135deg, #ea4335, #f44336);">
+                    <i class="fas fa-temperature-half"></i>
+                </div>
+                <div class="status-content">
+                    <h3>Temperature</h3>
+                    <p class="status-value">{{ latest_data.temperature|floatformat:1 }} °C</p>
+                    <span class="status-badge {% if latest_data.temperature >= 20 and latest_data.temperature <= 45 %}badge-success{% else %}badge-warning{% endif %}">
+                        {% if latest_data.temperature >= 20 and latest_data.temperature <= 45 %}✓ Optimal{% else %}⚠ Check{% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <div class="status-card">
+                <div class="status-icon" style="background: linear-gradient(135deg, #fbbc04, #ffc107);">
+                    <i class="fas fa-battery-three-quarters"></i>
+                </div>
+                <div class="status-content">
+                    <h3>State of Charge</h3>
+                    <p class="status-value">{{ latest_data.soc|floatformat:1 }}%</p>
+                    <span
+                        class="status-badge {% if latest_data.soc >= 20 %}badge-success{% else %}badge-danger{% endif %}">
+                        {% if latest_data.soc >= 20 %}✓ Good{% else %}⚠ Low{% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <div class="status-card">
+                <div class="status-icon" style="background: linear-gradient(135deg, #9c27b0, #ba68c8);">
+                    <i class="fas fa-heart-pulse"></i>
+                </div>
+                <div class="status-content">
+                    <h3>State of Health</h3>
+                    <p class="status-value">{{ latest_data.soh|floatformat:1 }}%</p>
+                    <span
+                        class="status-badge {% if latest_data.soh >= 70 %}badge-success{% else %}badge-danger{% endif %}">
+                        {% if latest_data.soh >= 70 %}✓ Healthy{% else %}⚠ Degraded{% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <div class="status-card">
+                <div class="status-icon" style="background: linear-gradient(135deg, #00bcd4, #4dd0e1);">
+                    <i class="fas fa-recycle"></i>
+                </div>
+                <div class="status-content">
+                    <h3>Remaining Useful Life</h3>
+                    <p class="status-value">{{ latest_data.rul|floatformat:0 }} cycles</p>
+                    <span class="status-badge badge-info">Estimated</span>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-info-circle"></i>
+            <p>No current data available</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Statistical Summary -->
+    <div class="report-section glass-card">
+        <h2 class="section-title">
+            <i class="fas fa-chart-bar"></i>
+            Statistical Summary ({{ days }} days)
+        </h2>
+
+        <div class="stats-table-container">
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>Average</th>
+                        <th>Maximum</th>
+                        <th>Minimum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Voltage (V)</strong></td>
+                        <td>{{ stats.avg_voltage|floatformat:2|default:"N/A" }}</td>
+                        <td>{{ stats.max_voltage|floatformat:2|default:"N/A" }}</td>
+                        <td>{{ stats.min_voltage|floatformat:2|default:"N/A" }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Temperature (°C)</strong></td>
+                        <td>{{ stats.avg_temp|floatformat:1|default:"N/A" }}</td>
+                        <td>{{ stats.max_temp|floatformat:1|default:"N/A" }}</td>
+                        <td>{{ stats.min_temp|floatformat:1|default:"N/A" }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>SOC (%)</strong></td>
+                        <td>{{ stats.avg_soc|floatformat:1|default:"N/A" }}</td>
+                        <td>-</td>
+                        <td>-</td>
+                    </tr>
+                    <tr>
+                        <td><strong>SOH (%)</strong></td>
+                        <td>{{ stats.avg_soh|floatformat:1|default:"N/A" }}</td>
+                        <td>-</td>
+                        <td>-</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Historical Trends Charts -->
+    <div class="report-section glass-card">
+        <h2 class="section-title">
+            <i class="fas fa-chart-line"></i>
+            Historical Trends
+        </h2>
+
+        <div class="charts-grid">
+            <div class="chart-container">
+                <h3>Voltage & Current Trends</h3>
+                <canvas id="voltageCurrentChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <h3>Temperature Trend</h3>
+                <canvas id="temperatureChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <h3>SOC & SOH Trends</h3>
+                <canvas id="socSohChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Predictions -->
+    {% if recent_predictions %}
+    <div class="report-section glass-card">
+        <h2 class="section-title">
+            <i class="fas fa-brain"></i>
+            AI Predictions
+        </h2>
+
+        <div class="table-responsive">
+            <table class="predictions-table">
+                <thead>
+                    <tr>
+                        <th>Model</th>
+                        <th>Timestamp</th>
+                        <th>SOC Avg</th>
+                        <th>SOH Avg</th>
+                        <th>RUL Avg</th>
+                        <th>Execution Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pred in recent_predictions %}
+                    <tr>
+                        <td><span class="badge badge-primary">{{ pred.model_type|upper }}</span></td>
+                        <td>{{ pred.timestamp|date:"Y-m-d H:i" }}</td>
+                        <td>{{ pred.predicted_soc.0|floatformat:1 }}%</td>
+                        <td>{{ pred.predicted_soh.0|floatformat:1 }}%</td>
+                        <td>{{ pred.predicted_rul.0|floatformat:0 }} cycles</td>
+                        <td>{{ pred.execution_time|floatformat:2 }}s</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Active Alerts -->
+    <div class="report-section glass-card">
+        <h2 class="section-title">
+            <i class="fas fa-exclamation-triangle"></i>
+            Active Alerts & Anomalies
+        </h2>
+
+        {% if active_alerts %}
+        <div class="alerts-list">
+            {% for alert in active_alerts %}
+            <div class="alert-item severity-{{ alert.severity }}">
+                <div class="alert-icon">
+                    <i class="fas fa-warning"></i>
+                </div>
+                <div class="alert-content">
+                    <h4>{{ alert.anomaly_type|title }}</h4>
+                    <p>{{ alert.description }}</p>
+                    <span class="alert-time">{{ alert.timestamp|date:"Y-m-d H:i:s" }}</span>
+                </div>
+                <span class="alert-badge badge-{{ alert.severity }}">{{ alert.severity|upper }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="success-state">
+            <i class="fas fa-check-circle"></i>
+            <p>✓ No active alerts - Battery operating normally</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Report Footer -->
+    <div class="report-footer">
+        <p>Generated by EV Battery Monitoring System | {{ report_date|date:"Y-m-d H:i:s" }}</p>
+    </div>
+</div>
+
+<style>
+    .report-container {
+        padding: var(--spacing-lg);
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    .report-header {
+        padding: var(--spacing-xl);
+        margin-bottom: var(--spacing-lg);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .report-title {
+        font-size: 2rem;
+        margin-bottom: var(--spacing-sm);
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+        color: var(--primary);
+    }
+
+    .report-meta {
+        display: flex;
+        gap: var(--spacing-lg);
+        flex-wrap: wrap;
+        margin-top: var(--spacing-md);
+    }
+
+    .meta-item {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-xs);
+        color: var(--text-secondary);
+    }
+
+    .meta-item i {
+        color: var(--primary);
+    }
+
+    .header-actions {
+        display: flex;
+        gap: var(--spacing-md);
+    }
+
+    .report-section {
+        padding: var(--spacing-xl);
+        margin-bottom: var(--spacing-lg);
+    }
+
+    .section-title {
+        font-size: 1.5rem;
+        margin-bottom: var(--spacing-lg);
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+        color: var(--primary);
+        border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        padding-bottom: var(--spacing-sm);
+    }
+
+    .status-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: var(--spacing-lg);
+    }
+
+    .status-card {
+        display: flex;
+        gap: var(--spacing-md);
+        padding: var(--spacing-lg);
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: var(--radius-md);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .status-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: white;
+        flex-shrink: 0;
+    }
+
+    .status-content {
+        flex: 1;
+    }
+
+    .status-content h3 {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .status-value {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: var(--radius-sm);
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .badge-success {
+        background: var(--success);
+        color: white;
+    }
+
+    .badge-warning {
+        background: var(--warning);
+        color: white;
+    }
+
+    .badge-danger {
+        background: var(--danger);
+        color: white;
+    }
+
+    .badge-info {
+        background: var(--accent);
+        color: white;
+    }
+
+    .badge-primary {
+        background: var(--primary);
+        color: white;
+    }
+
+    .stats-table-container {
+        overflow-x: auto;
+    }
+
+    .stats-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .stats-table th,
+    .stats-table td {
+        padding: var(--spacing-md);
+        text-align: left;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .stats-table th {
+        background: rgba(26, 115, 232, 0.2);
+        color: var(--primary);
+        font-weight: 600;
+    }
+
+    .stats-table tbody tr:hover {
+        background: rgba(255, 255, 255, 0.03);
+    }
+
+    .charts-grid {
+        display: grid;
+        gap: var(--spacing-xl);
+    }
+
+    .chart-container {
+        background: rgba(255, 255, 255, 0.03);
+        padding: var(--spacing-lg);
+        border-radius: var(--radius-md);
+    }
+
+    .chart-container h3 {
+        margin-bottom: var(--spacing-md);
+        color: var(--text-primary);
+    }
+
+    .predictions-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .predictions-table th,
+    .predictions-table td {
+        padding: var(--spacing-md);
+        text-align: center;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .predictions-table th {
+        background: rgba(26, 115, 232, 0.2);
+        color: var(--primary);
+        font-weight: 600;
+    }
+
+    .alerts-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-md);
+    }
+
+    .alert-item {
+        display: flex;
+        gap: var(--spacing-md);
+        padding: var(--spacing-lg);
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: var(--radius-md);
+        border-left: 4px solid;
+    }
+
+    .alert-item.severity-high {
+        border-left-color: var(--danger);
+    }
+
+    .alert-item.severity-medium {
+        border-left-color: var(--warning);
+    }
+
+    .alert-item.severity-low {
+        border-left-color: var(--accent);
+    }
+
+    .alert-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: rgba(234, 67, 53, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--danger);
+    }
+
+    .alert-content {
+        flex: 1;
+    }
+
+    .alert-content h4 {
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .alert-time {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+    }
+
+    .alert-badge {
+        align-self: flex-start;
+    }
+
+    .badge-high {
+        background: var(--danger);
+        color: white;
+    }
+
+    .badge-medium {
+        background: var(--warning);
+        color: white;
+    }
+
+    .badge-low {
+        background: var(--accent);
+        color: white;
+    }
+
+    .success-state {
+        text-align: center;
+        padding: var(--spacing-xl);
+        color: var(--success);
+    }
+
+    .success-state i {
+        font-size: 3rem;
+        margin-bottom: var(--spacing-md);
+    }
+
+    .report-footer {
+        text-align: center;
+        padding: var(--spacing-lg);
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        margin-top: var(--spacing-xl);
+    }
+
+    @media print {
+        .header-actions {
+            display: none;
+        }
+
+        .glass-card {
+            box-shadow: none;
+            border: 1px solid #ddd;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .report-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .header-actions {
+            margin-top: var(--spacing-md);
+            width: 100%;
+        }
+
+        .header-actions .btn {
+            flex: 1;
+        }
+    }
+</style>
+
+<script>
+    // Prepare chart data
+    const batteryData = {{ battery_data| safe }};
+    const timestamps = [];
+    const voltages = [];
+    const currents = [];
+    const temperatures = [];
+    const socValues = [];
+    const sohValues = [];
+
+    {% for data in battery_data %}
+    timestamps.push('{{ data.timestamp|date:"m-d H:i" }}');
+    voltages.push({{ data.voltage }});
+    currents.push({{ data.current }});
+    temperatures.push({{ data.temperature }});
+    {% if data.soc %} socValues.push({{ data.soc }}); {% endif %}
+    {% if data.soh %} sohValues.push({{ data.soh }}); {% endif %}
+    {% endfor %}
+
+    // Voltage & Current Chart
+    new Chart(document.getElementById('voltageCurrentChart'), {
+        type: 'line',
+        data: {
+            labels: timestamps,
+            datasets: [{
+                label: 'Voltage (V)',
+                data: voltages,
+                borderColor: '#1a73e8',
+                backgroundColor: 'rgba(26, 115, 232, 0.1)',
+                yAxisID: 'y',
+            }, {
+                label: 'Current (A)',
+                data: currents,
+                borderColor: '#34a853',
+                backgroundColor: 'rgba(52, 168, 83, 0.1)',
+                yAxisID: 'y1',
+            }]
+        },
+        options: {
+            responsive: true,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            scales: {
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    title: { display: true, text: 'Voltage (V)' }
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    title: { display: true, text: 'Current (A)' },
+                    grid: { drawOnChartArea: false }
+                }
+            }
+        }
+    });
+
+    // Temperature Chart
+    new Chart(document.getElementById('temperatureChart'), {
+        type: 'line',
+        data: {
+            labels: timestamps,
+            datasets: [{
+                label: 'Temperature (°C)',
+                data: temperatures,
+                borderColor: '#ea4335',
+                backgroundColor: 'rgba(234, 67, 53, 0.2)',
+                fill: true,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                annotation: {
+                    annotations: {
+                        line1: {
+                            type: 'line',
+                            yMin: 55,
+                            yMax: 55,
+                            borderColor: 'red',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            label: {
+                                content: 'Hot Zone',
+                                enabled: true
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // SOC & SOH Chart
+    new Chart(document.getElementById('socSohChart'), {
+        type: 'line',
+        data: {
+            labels: timestamps.slice(0, socValues.length),
+            datasets: [{
+                label: 'SOC (%)',
+                data: socValues,
+                borderColor: '#1a73e8',
+                backgroundColor: 'rgba(26, 115, 232, 0.1)',
+            }, {
+                label: 'SOH (%)',
+                data: sohValues,
+                borderColor: '#fbbc04',
+                backgroundColor: 'rgba(251, 188, 4, 0.1)',
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    max: 100,
+                    title: { display: true, text: 'Percentage (%)' }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

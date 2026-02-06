@@ -1,0 +1,426 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Battery Monitoring{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Header -->
+    <div class="dashboard-header">
+        <h1 class="page-title">
+            <i class="fas fa-dashboard"></i>
+            Battery Monitoring Dashboard
+        </h1>
+        <p class="page-subtitle">Real-time battery performance monitoring and AI-powered predictions</p>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+        <div class="stat-card glass-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, var(--primary), var(--secondary));">
+                <i class="fas fa-bolt"></i>
+            </div>
+            <div class="stat-content">
+                <h3 class="stat-label">Voltage</h3>
+                <p class="stat-value" id="voltageValue">
+                    {% if latest_data %}{{ latest_data.voltage|floatformat:2 }}{% else %}--{% endif %} V
+                </p>
+                <span class="stat-change positive">
+                    <i class="fas fa-arrow-up"></i> Normal
+                </span>
+            </div>
+        </div>
+
+        <div class="stat-card glass-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, var(--accent), var(--success));">
+                <i class="fas fa-temperature-half"></i>
+            </div>
+            <div class="stat-content">
+                <h3 class="stat-label">Temperature</h3>
+                <p class="stat-value" id="temperatureValue">
+                    {% if latest_data %}{{ latest_data.temperature|floatformat:1 }}{% else %}--{% endif %} °C
+                </p>
+                <span class="stat-change positive">
+                    <i class="fas fa-check"></i> Optimal
+                </span>
+            </div>
+        </div>
+
+        <div class="stat-card glass-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, var(--success), var(--primary));">
+                <i class="fas fa-battery-three-quarters"></i>
+            </div>
+            <div class="stat-content">
+                <h3 class="stat-label">State of Charge</h3>
+                <p class="stat-value" id="socValue">
+                    {% if latest_data.soc %}{{ latest_data.soc|floatformat:0 }}{% else %}--{% endif %}%
+                </p>
+                <span class="stat-change positive">
+                    <i class="fas fa-arrow-up"></i> Charging
+                </span>
+            </div>
+        </div>
+
+        <div class="stat-card glass-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, var(--warning), var(--danger));">
+                <i class="fas fa-heart-pulse"></i>
+            </div>
+            <div class="stat-content">
+                <h3 class="stat-label">State of Health</h3>
+                <p class="stat-value" id="sohValue">
+                    {% if latest_data.soh %}{{ latest_data.soh|floatformat:0 }}{% else %}--{% endif %}%
+                </p>
+                <span class="stat-change">
+                    <i class="fas fa-minus"></i> Stable
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="content-grid">
+        <!-- Live Chart -->
+        <div class="chart-card glass-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <i class="fas fa-chart-line"></i>
+                    Live Battery Metrics
+                </h2>
+                <div class="card-actions">
+                    <button class="btn-icon" title="Refresh">
+                        <i class="fas fa-refresh"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <canvas id="liveChart" height="80"></canvas>
+            </div>
+        </div>
+
+        <!-- Anomalies -->
+        <div class="anomalies-card glass-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    Recent Anomalies
+                </h2>
+                <span class="badge badge-warning">{{ recent_anomalies|length }}</span>
+            </div>
+            <div class="card-body">
+                {% if recent_anomalies %}
+                <div class="anomaly-list">
+                    {% for anomaly in recent_anomalies %}
+                    <div class="anomaly-item severity-{{ anomaly.severity }}">
+                        <div class="anomaly-icon">
+                            <i class="fas fa-warning"></i>
+                        </div>
+                        <div class="anomaly-content">
+                            <h4>{{ anomaly.anomaly_type|title }}</h4>
+                            <p>{{ anomaly.description }}</p>
+                            <span class="anomaly-time">{{ anomaly.timestamp|timesince }} ago</span>
+                        </div>
+                        <span class="anomaly-badge badge-{{ anomaly.severity }}">{{ anomaly.severity }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-check-circle"></i>
+                    <p>No anomalies detected</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Predictions -->
+    <div class="predictions-card glass-card">
+        <div class="card-header">
+            <h2 class="card-title">
+                <i class="fas fa-brain"></i>
+                Recent AI Predictions
+            </h2>
+            <a href="{% url 'forecasting:forecasting' %}" class="btn btn-primary btn-sm">
+                <i class="fas fa-plus"></i> New Prediction
+            </a>
+        </div>
+        <div class="card-body">
+            {% if recent_predictions %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+                            <th>Timestamp</th>
+                            <th>SOC Avg</th>
+                            <th>SOH Avg</th>
+                            <th>RUL Avg</th>
+                            <th>Execution Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for pred in recent_predictions %}
+                        <tr>
+                            <td><span class="badge badge-primary">{{ pred.model_type|upper }}</span></td>
+                            <td>{{ pred.timestamp|date:"M d, Y H:i" }}</td>
+                            <td>{{ pred.predicted_soc|first|floatformat:1 }}%</td>
+                            <td>{{ pred.predicted_soh|first|floatformat:1 }}%</td>
+                            <td>{{ pred.predicted_rul|first|floatformat:0 }} cycles</td>
+                            <td>{{ pred.execution_time|floatformat:2 }}s</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-robot"></i>
+                <p>No predictions yet. Create your first prediction!</p>
+                <a href="{% url 'forecasting:forecasting' %}" class="btn btn-primary">
+                    Get Started
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <a href="{% url 'forecasting:forecasting' %}" class="action-card glass-card">
+            <i class="fas fa-brain"></i>
+            <h3>AI Forecasting</h3>
+            <p>Predict battery performance</p>
+        </a>
+        <a href="{% url 'forecasting:generate' %}" class="action-card glass-card">
+            <i class="fas fa-wand-magic-sparkles"></i>
+            <h3>Generate Data</h3>
+            <p>Create synthetic battery data</p>
+        </a>
+        <a href="{% url 'forecasting:analytics' %}" class="action-card glass-card">
+            <i class="fas fa-chart-pie"></i>
+            <h3>Analytics</h3>
+            <p>Deep insights & trends</p>
+        </a>
+        <a href="{% url 'forecasting:battery-3d' %}" class="action-card glass-card">
+            <i class="fas fa-cube"></i>
+            <h3>3D Visualization</h3>
+            <p>Explore battery in 3D</p>
+        </a>
+        <a href="{% url 'forecasting:report-viewer' %}" class="action-card glass-card">
+            <i class="fas fa-file-alt"></i>
+            <h3>Performance Report</h3>
+            <p>View & download reports</p>
+        </a>
+    </div>
+</div>
+
+<style>
+    .dashboard-container {
+        padding: var(--spacing-lg);
+    }
+
+    .dashboard-header {
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .page-title {
+        font-family: var(--font-heading);
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: var(--spacing-sm);
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+    }
+
+    .page-title i {
+        color: var(--primary);
+    }
+
+    .page-subtitle {
+        color: var(--text-secondary);
+        font-size: 1.125rem;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: var(--spacing-lg);
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .stat-card {
+        display: flex;
+        gap: var(--spacing-md);
+        padding: var(--spacing-lg);
+    }
+
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: white;
+    }
+
+    .stat-content {
+        flex: 1;
+    }
+
+    .stat-label {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .stat-change {
+        font-size: 0.875rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .stat-change.positive {
+        color: var(--success);
+    }
+
+    .content-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: var(--spacing-lg);
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: var(--spacing-md);
+        padding-bottom: var(--spacing-md);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .card-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: var(--spacing-xl);
+        color: var(--text-secondary);
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: var(--spacing-md);
+        opacity: 0.5;
+    }
+
+    .quick-actions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: var(--spacing-lg);
+    }
+
+    .action-card {
+        text-align: center;
+        padding: var(--spacing-xl);
+        text-decoration: none;
+        color: var(--text-primary);
+        transition: all var(--transition-normal);
+    }
+
+    .action-card i {
+        font-size: 2.5rem;
+        color: var(--primary);
+        margin-bottom: var(--spacing-md);
+    }
+
+    .action-card h3 {
+        font-size: 1.125rem;
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .action-card p {
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+    }
+
+    .action-card:hover {
+        transform: translateY(-8px);
+    }
+
+    .badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: var(--radius-sm);
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .badge-primary {
+        background: var(--primary);
+        color: white;
+    }
+
+    .badge-warning {
+        background: var(--warning);
+        color: white;
+    }
+
+    @media (max-width: 768px) {
+        .content-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script>
+    // Initialize live chart
+    const ctx = document.getElementById('liveChart');
+    if (ctx) {
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['10s ago', '8s ago', '6s ago', '4s ago', '2s ago', 'Now'],
+                datasets: [{
+                    label: 'Voltage (V)',
+                    data: [3.7, 3.72, 3.71, 3.73, 3.72, 3.74],
+                    borderColor: 'hsl(220, 90%, 56%)',
+                    tension: 0.4
+                }, {
+                    label: 'Temperature (°C)',
+                    data: [25, 26, 25.5, 26.2, 26, 25.8],
+                    borderColor: 'hsl(170, 75%, 50%)',
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: { color: 'var(--text-primary)' }
+                    }
+                },
+                scales: {
+                    y: { ticks: { color: 'var(--text-secondary)' } },
+                    x: { ticks: { color: 'var(--text-secondary)' } }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

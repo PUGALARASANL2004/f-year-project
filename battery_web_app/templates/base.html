@@ -1,0 +1,174 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="EV Battery Performance Forecasting - Advanced AI-powered battery monitoring and prediction system">
+    <title>{% block title %}{{ page_title|default:"Battery Forecasting" }}{% endblock %}</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <!-- D3.js -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- ULTRA-ADVANCED DESIGN SYSTEM - Commercial Grade -->
+    <link rel="stylesheet" href="{% static 'css/ultra-advanced.css' %}">
+    <link rel="stylesheet" href="{% static 'css/ultra-components.css' %}">
+
+    <!-- Legacy CSS (for compatibility) -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/animations.css' %}">
+
+    {% block extra_css %}{% endblock %}
+
+    <!-- Clerk SDK -->
+    <script async crossorigin="anonymous" data-clerk-publishable-key="{{ CLERK_PUBLISHABLE_KEY }}"
+        src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@latest/dist/clerk.browser.js" type="text/javascript">
+        </script>
+
+</head>
+
+<body class="dark-mode">
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-battery-three-quarters"></i>
+                <span class="brand-text">Battery<span class="brand-highlight">AI</span></span>
+            </div>
+
+            <div class="nav-links">
+                <a href="{% url 'forecasting:dashboard' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                    <i class="fas fa-dashboard"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="{% url 'forecasting:forecasting' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'forecasting' %}active{% endif %}">
+                    <i class="fas fa-brain"></i>
+                    <span>Forecasting</span>
+                </a>
+                <a href="{% url 'forecasting:generate' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'generate' %}active{% endif %}">
+                    <i class="fas fa-wand-magic-sparkles"></i>
+                    <span>Generate</span>
+                </a>
+                <a href="{% url 'forecasting:analytics' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Analytics</span>
+                </a>
+                <a href="{% url 'forecasting:advanced-3d' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'advanced-3d' %}active{% endif %}">
+                    <i class="fas fa-cubes"></i>
+                    <span>3D Charts</span>
+                </a>
+                <a href="{% url 'forecasting:battery-3d' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'battery-3d' %}active{% endif %}">
+                    <i class="fas fa-cube"></i>
+                    <span>3D Model</span>
+                </a>
+            </div>
+
+            <div class="nav-actions">
+                <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <div class="connection-status" id="wsStatus">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Live</span>
+                </div>
+                <!-- Clerk Auth Buttons -->
+                <div id="clerk-auth-container" style="margin-left: 20px; margin-right: 20px;">
+                    <!-- Content injected by JS -->
+                </div>
+
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">Processing...</p>
+    </div>
+
+    <!-- Core JavaScript -->
+    <script>
+        // Global configuration
+        const API_BASE_URL = '/api/v1';
+        const WS_BASE_URL = `ws://${window.location.host}/ws`;
+
+        // CSRF Token for Django
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        const csrftoken = getCookie('csrftoken');
+
+        // Clerk Integration
+        window.addEventListener("load", async function () {
+            await Clerk.load();
+
+            const authContainer = document.getElementById("clerk-auth-container");
+
+            if (Clerk.user) {
+                // User is signed in
+                const userButtonDiv = document.createElement("div");
+                authContainer.appendChild(userButtonDiv);
+                Clerk.mountUserButton(userButtonDiv);
+            } else {
+                // User is signed out - FORCE REDIRECT TO SIGN IN
+                // Unless we are on the sign-in or sign-up page (which use a different base anyway, but safety check)
+                const path = window.location.pathname;
+                if (!path.startsWith('/sign-in') && !path.startsWith('/sign-up')) {
+                    window.location.href = '/sign-in';
+                }
+            }
+        });
+
+
+    </script>
+
+    <script src="{% static 'js/main.js' %}"></script>
+    <script src="{% static 'js/visualizations.js' %}"></script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

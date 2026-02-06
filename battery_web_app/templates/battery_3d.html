@@ -1,0 +1,400 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}3D Battery Explorer{% endblock %}
+
+{% block content %}
+<div class="battery-3d-container">
+    <div class="page-header">
+        <h1 class="page-title">
+            <i class="fas fa-cube"></i>
+            3D Battery Explorer
+        </h1>
+        <p class="page-subtitle">Interactive 3D visualization of battery cell with real-time metrics</p>
+    </div>
+
+    <div class="viewer-container glass-card">
+        <div class="viewer-header">
+            <div class="battery-info">
+                <h3>Battery Cell Visualization</h3>
+                <span class="battery-id">Battery ID: B0001</span>
+            </div>
+            <div class="battery-metrics">
+                <div class="metric">
+                    <span class="metric-label">SOC</span>
+                    <span class="metric-value" id="soc-3d">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">SOH</span>
+                    <span class="metric-value" id="soh-3d">--</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Temp</span>
+                    <span class="metric-value" id="temp-3d">--</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="threejs-container"></div>
+
+        <div class="controls-panel">
+            <div class="control-group">
+                <i class="fas fa-mouse"></i>
+                <span>Click & Drag to Rotate</span>
+            </div>
+            <div class="control-group">
+                <i class="fas fa-scroll"></i>
+                <span>Scroll to Zoom</span>
+            </div>
+            <div class="control-group">
+                <i class="fas fa-hand"></i>
+                <span>Right-Click to Pan</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .battery-3d-container {
+        padding: var(--spacing-lg);
+    }
+
+    .viewer-container {
+        margin-top: var(--spacing-xl);
+        padding: 0;
+        overflow: hidden;
+    }
+
+    .viewer-header {
+        padding: var(--spacing-lg);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .battery-info h3 {
+        margin: 0 0 var(--spacing-xs) 0;
+        font-size: 1.25rem;
+    }
+
+    .battery-id {
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+    }
+
+    .battery-metrics {
+        display: flex;
+        gap: var(--spacing-lg);
+    }
+
+    .metric {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--spacing-xs);
+    }
+
+    .metric-label {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+    }
+
+    .metric-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--primary);
+    }
+
+    #threejs-container {
+        width: 100%;
+        height: 600px;
+        background: linear-gradient(135deg, #0a0e27 0%, #1a1a2e 50%, #16213e 100%);
+        position: relative;
+    }
+
+    .controls-panel {
+        padding: var(--spacing-md);
+        background: rgba(255, 255, 255, 0.03);
+        display: flex;
+        gap: var(--spacing-xl);
+        justify-content: center;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .control-group {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-xs);
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+    }
+
+    .control-group i {
+        color: var(--primary);
+    }
+</style>
+
+<script>
+    // Three.js 3D Battery Visualization
+    let scene, camera, renderer, battery, controls;
+    let animationId;
+
+    function init3DViewer() {
+        const container = document.getElementById('threejs-container');
+
+        // Scene setup
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0e27);
+        scene.fog = new THREE.Fog(0x0a0e27, 10, 50);
+
+        // Camera setup
+        camera = new THREE.PerspectiveCamera(
+            45,
+            container.clientWidth / container.clientHeight,
+            0.1,
+            1000
+        );
+        camera.position.set(5, 3, 8);
+        camera.lookAt(0, 0, 0);
+
+        // Renderer setup
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // Lights
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+        scene.add(ambientLight);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight.position.set(5, 10, 5);
+        directionalLight.castShadow = true;
+        scene.add(directionalLight);
+
+        const pointLight1 = new THREE.PointLight(0x4a90e2, 1, 100);
+        pointLight1.position.set(-5, 5, 5);
+        scene.add(pointLight1);
+
+        const pointLight2 = new THREE.PointLight(0xe24a90, 1, 100);
+        pointLight2.position.set(5, 5, -5);
+        scene.add(pointLight2);
+
+        // Create battery cell
+        createBatteryCell();
+
+        // Add grid
+        const gridHelper = new THREE.GridHelper(10, 10, 0x4a90e2, 0x2a4a6a);
+        gridHelper.position.y = -2;
+        scene.add(gridHelper);
+
+        // Mouse controls (simple rotation)
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+
+        container.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            previousMousePosition = { x: e.clientX, y: e.clientY };
+        });
+
+        container.addEventListener('mousemove', (e) => {
+            if (isDragging && battery) {
+                const deltaX = e.clientX - previousMousePosition.x;
+                const deltaY = e.clientY - previousMousePosition.y;
+
+                battery.rotation.y += deltaX * 0.01;
+                battery.rotation.x += deltaY * 0.01;
+
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            }
+        });
+
+        container.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        // Zoom with mouse wheel
+        container.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            camera.position.z += e.deltaY * 0.01;
+            camera.position.z = Math.max(3, Math.min(15, camera.position.z));
+        });
+
+        // Handle window resize
+        window.addEventListener('resize', onWindowResize);
+
+        // Start animation
+        animate();
+
+        // Fetch and update battery data
+        updateBatteryData();
+        setInterval(updateBatteryData, 5000); // Update every 5 seconds
+    }
+
+    function createBatteryCell() {
+        battery = new THREE.Group();
+
+        // Main battery cylinder
+        const cylinderGeometry = new THREE.CylinderGeometry(1, 1, 3, 32);
+        const cylinderMaterial = new THREE.MeshPhongMaterial({
+            color: 0x2a4a6a,
+            shininess: 100,
+            specular: 0x4a90e2,
+            emissive: 0x1a2a3a,
+            emissiveIntensity: 0.2
+        });
+        const cylinder = new THREE.Mesh(cylinderGeometry, cylinderMaterial);
+        cylinder.castShadow = true;
+        cylinder.receiveShadow = true;
+        battery.add(cylinder);
+
+        // Positive terminal (top)
+        const terminalGeometry = new THREE.CylinderGeometry(0.3, 0.3, 0.3, 32);
+        const terminalMaterial = new THREE.MeshPhongMaterial({
+            color: 0xe24a4a,
+            shininess: 100,
+            emissive: 0xe24a4a,
+            emissiveIntensity: 0.3
+        });
+        const positiveTerminal = new THREE.Mesh(terminalGeometry, terminalMaterial);
+        positiveTerminal.position.y = 1.65;
+        battery.add(positiveTerminal);
+
+        // Negative terminal (bottom)
+        const negativeTerminal = new THREE.Mesh(terminalGeometry, terminalMaterial);
+        negativeTerminal.position.y = -1.65;
+        battery.add(negativeTerminal);
+
+        // Energy level indicator (glowing core)
+        const coreGeometry = new THREE.CylinderGeometry(0.8, 0.8, 2.8, 32);
+        const coreMaterial = new THREE.MeshPhongMaterial({
+            color: 0x4ae2a8,
+            transparent: true,
+            opacity: 0.6,
+            emissive: 0x4ae2a8,
+            emissiveIntensity: 0.5
+        });
+        const core = new THREE.Mesh(coreGeometry, coreMaterial);
+        battery.add(core);
+        battery.userData.core = core;
+
+        // Add wireframe overlay
+        const wireframeGeometry = new THREE.CylinderGeometry(1.05, 1.05, 3.1, 32, 1, true);
+        const wireframeMaterial = new THREE.MeshBasicMaterial({
+            color: 0x4a90e2,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.2
+        });
+        const wireframe = new THREE.Mesh(wireframeGeometry, wireframeMaterial);
+        battery.add(wireframe);
+
+        // Add labels
+        createLabel('+', 0, 2.2, 0, 0xff4444);
+        createLabel('-', 0, -2.2, 0, 0x4444ff);
+
+        scene.add(battery);
+    }
+
+    function createLabel(text, x, y, z, color) {
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        canvas.width = 128;
+        canvas.height = 128;
+
+        context.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
+        context.font = 'Bold 80px Arial';
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillText(text, 64, 64);
+
+        const texture = new THREE.CanvasTexture(canvas);
+        const spriteMaterial = new THREE.SpriteMaterial({ map: texture });
+        const sprite = new THREE.Sprite(spriteMaterial);
+        sprite.position.set(x, y, z);
+        sprite.scale.set(0.5, 0.5, 1);
+
+        battery.add(sprite);
+    }
+
+    function animate() {
+        animationId = requestAnimationFrame(animate);
+
+        // Auto-rotate battery slowly
+        if (battery) {
+            battery.rotation.y += 0.002;
+
+            // Pulse the core
+            const core = battery.userData.core;
+            if (core) {
+                const pulse = Math.sin(Date.now() * 0.002) * 0.1 + 0.6;
+                core.material.opacity = pulse;
+                core.material.emissiveIntensity = pulse;
+            }
+        }
+
+        renderer.render(scene, camera);
+    }
+
+    function onWindowResize() {
+        const container = document.getElementById('threejs-container');
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    async function updateBatteryData() {
+        try {
+            const response = await fetch('/api/v1/battery/current/?battery_id=B0001');
+            const data = await response.json();
+
+            if (data.soc !== undefined) {
+                document.getElementById('soc-3d').textContent = data.soc.toFixed(1) + '%';
+
+                // Update core color based on SOC
+                if (battery && battery.userData.core) {
+                    const soc = data.soc / 100;
+                    const color = new THREE.Color();
+                    color.setHSL(soc * 0.3, 1, 0.5); // Green to red
+                    battery.userData.core.material.color = color;
+                    battery.userData.core.material.emissive = color;
+                }
+            }
+
+            if (data.soh !== undefined) {
+                document.getElementById('soh-3d').textContent = data.soh.toFixed(1) + '%';
+            }
+
+            if (data.temperature !== undefined) {
+                document.getElementById('temp-3d').textContent = data.temperature.toFixed(1) + '°C';
+            }
+        } catch (error) {
+            console.log('Using demo data for 3D view');
+            document.getElementById('soc-3d').textContent = '75.0%';
+            document.getElementById('soh-3d').textContent = '85.0%';
+            document.getElementById('temp-3d').textContent = '25.0°C';
+        }
+    }
+
+    // Initialize when page loads
+    if (typeof THREE !== 'undefined') {
+        init3DViewer();
+    } else {
+        console.error('Three.js not loaded');
+    }
+
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', () => {
+        if (animationId) {
+            cancelAnimationFrame(animationId);
+        }
+        if (renderer) {
+            renderer.dispose();
+        }
+    });
+</script>
+{% endblock %}
